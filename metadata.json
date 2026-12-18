@@ -1,0 +1,6 @@
+{
+  "name": "ArchMorph Issue & Submission Workspace",
+  "description": "Two-track research split, GitHub issue launcher, and 3-day submission workspace for ArchMorph (alwaysalearner1234/ArchMorph).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
