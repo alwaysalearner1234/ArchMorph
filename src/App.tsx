@@ -9,6 +9,7 @@ import {
   Menu,
   X,
   PenTool,
+  Box,
 } from 'lucide-react';
 import {
   ARBITER_FE_BE_SPLIT,
@@ -36,9 +37,11 @@ import {
 } from './components/ArbiterHacksView';
 import { fetchRepoIssues, GitHubFetchResult, matchTrackIssue } from './utils/github';
 import { ChillsodealwaydStudioView } from './components/chillsodealwayd/ChillsodealwaydStudioView';
+import { BloomStudioView } from './components/bloom/BloomStudioView';
 
 type ActiveSection =
   | 'studio-2d'
+  | 'bloom-studio'
   | 'overview'
   | 'arbiter-hacks'
   | 'work-split'
@@ -393,6 +396,8 @@ export default function App() {
   const sectionBreadcrumbLabel =
     activeSection === 'studio-2d'
       ? '2D Studio · chillsodealwayd'
+      : activeSection === 'bloom-studio'
+      ? '3D Studio · Bloom'
       : activeSection === 'overview'
       ? 'Overview & Schedule'
       : activeSection === 'arbiter-hacks'
@@ -411,6 +416,7 @@ export default function App() {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: 'studio-2d', label: '2D Studio (chillsodealwayd)', icon: PenTool },
+    { id: 'bloom-studio', label: '3D Studio (Bloom)', icon: Box },
     { id: 'arbiter-hacks', label: 'Arbiter Hacks Split', icon: Cpu },
     { id: 'overview', label: 'Overview & Schedule', icon: LayoutGrid },
     { id: 'work-split', label: 'FE / BE Work Split', icon: Layers },
@@ -539,6 +545,8 @@ export default function App() {
 
         <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-8 py-8">
           {activeSection === 'studio-2d' && <ChillsodealwaydStudioView />}
+
+          {activeSection === 'bloom-studio' && <BloomStudioView />}
 
           {activeSection === 'arbiter-hacks' && (
             <ArbiterHacksView
