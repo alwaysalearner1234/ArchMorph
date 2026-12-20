@@ -27,7 +27,7 @@ A user can configure a land plot, define its orientation and setbacks, and build
 2. **3D Orbit:** Exterior 3D inspection from any angle across storeys, roofs, and façade features.
 3. **Walk Mode:** First-person interior walkthrough to experience room proportions, sightlines, and circulation from the inside.
 
-The deployed studio opens directly into the working canvas rather than a submission dashboard. A left rail switches between **Design Studio**, **3D Orbit**, **Walk Mode**, and **Project & Research**. Rooms can be dragged and resized directly on the plan, the inspector exposes exact dimensions and positions, edits autosave locally, and Undo restores the last valid layout.
+The deployed studio opens directly into the working canvas rather than a submission dashboard. A left rail switches between **Design Studio**, **3D Orbit**, **Walk Mode**, and **Project & Research**. Rooms can be dragged and resized directly on the plan, added or deleted from the inspector, and edited with exact dimensions and positions. Edits autosave locally, and Undo restores the last valid layout.
 
 ### Real-Time Measurements and Automated Validation
 
@@ -41,7 +41,7 @@ It also runs automated geometric and habitability checks—including automatic e
 
 ### WebMCP-Native Human + Agent Co-Design
 
-Through **WebMCP** (**57 typed architectural tools** in the initial [ArchMorph Devpost release](https://devpost.com/software/archmorph), expanded to **63 typed operations** in the [live ArchMorph Studio](https://archmorph-studio.musfk.chatgpt.site/)), an AI agent operates on the exact same canonical model as the human. The agent can inspect the plot and rooms, create or resize elements, compute measurements, validate circulation, control the 3D camera, enter Walk Mode, capture snapshots, and export the project—with every change appearing immediately on the shared canvas.
+Through **WebMCP** (**57 typed architectural tools** in the initial [ArchMorph Devpost release](https://devpost.com/software/archmorph), expanded to **63 typed operations** in the [live ArchMorph Studio](https://arch-morph-teal.vercel.app/)), an AI agent operates on the exact same canonical model as the human. The agent can inspect the plot and rooms, create or resize elements, compute measurements, validate circulation, control the 3D camera, enter Walk Mode, capture snapshots, and export the project—with every change appearing immediately on the shared canvas.
 
 > **Scope Boundary:** ArchMorph is built for early-stage concept exploration. Its automated checks do not constitute official BIM authoring, structural engineering calculations, energy certification, or building permit reviews, which require licensed professionals and formal standards such as the [U.S. HUD Residential Structural Design Guide](https://www.huduser.gov/publications/pdf/residential.pdf).
 
@@ -326,7 +326,7 @@ npm test && npm run lint && npm run build
 
 ## Resources and Links
 
-- **ArchMorph Live Studio:** https://archmorph-studio.musfk.chatgpt.site/
+- **ArchMorph Live Studio:** https://arch-morph-teal.vercel.app/
 - **ArchMorph on Devpost:** https://devpost.com/software/archmorph
 - **Original GitHub Repository:** https://github.com/Yousafkhanzadaa/ArchMorph
 - **Team Hackathon Repository:** https://github.com/alwaysalearner1234/ArchMorph
