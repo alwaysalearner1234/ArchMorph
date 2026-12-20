@@ -282,6 +282,91 @@ export const StudioWorkspace: React.FC<StudioWorkspaceProps> = ({
     }
   };
 
+  const handleAddRoom = () => {
+    const width = 3;
+    const height = 3;
+    const minX = model.plot.sideSetbackM;
+    const maxX = Math.max(minX, model.plot.widthM - model.plot.sideSetbackM - width);
+    const minY = model.plot.frontSetbackM;
+    const maxY = Math.max(minY, model.plot.depthM - model.plot.rearSetbackM - height);
+    const otherFloors = Array.from(new Set(model.rooms.map((room) => room.floorIndex)))
+      .filter((floor) => floor !== activeFloor)
+      .sort((a, b) => a - b);
+    const floorCandidates = [activeFloor, ...otherFloors];
+    let spot = { x: minX, y: minY };
+    let floorForRoom = activeFloor;
+    let found = false;
+    for (const floor of floorCandidates) {
+      for (let y = minY; y <= maxY + 0.001 && !found; y += 0.5) {
+        for (let x = minX; x <= maxX + 0.001 && !found; x += 0.5) {
+          const overlaps = model.rooms.some(
+            (room) =>
+              room.floorIndex === floor &&
+              x < room.x + room.width + 0.05 &&
+              x + width > room.x - 0.05 &&
+              y < room.y + room.height + 0.05 &&
+              y + height > room.y - 0.05
+          );
+          if (!overlaps) {
+            spot = { x, y };
+            floorForRoom = floor;
+            found = true;
+          }
+        }
+      }
+      if (found) break;
+    }
+    if (!found) {
+      setToast({
+        kind: 'info',
+        message: 'No free 3 × 3 m space. Move, resize, or delete a room first.',
+      });
+      return;
+    }
+    const id = `room-new-${Date.now().toString(36)}`;
+    const room: RoomPolygon = {
+      id,
+      name: 'New room',
+      kind: 'bedroom',
+      floorIndex: floorForRoom,
+      x: round(spot.x),
+      y: round(spot.y),
+      width,
+      height,
+      isPrivateZone: true,
+    };
+    const candidate: CanonicalProjectModel = {
+      ...model,
+      version: model.version + 1,
+      rooms: [...model.rooms, room],
+    };
+    if (
+      commitDraft(
+        candidate,
+        floorForRoom === activeFloor
+          ? 'Room added.'
+          : `Room added on level ${floorForRoom + 1}.`
+      )
+    ) {
+      setActiveFloor(floorForRoom);
+      setSelectedRoomId(id);
+    }
+  };
+
+  const handleDeleteRoom = () => {
+    if (!selectedRoom) return;
+    const candidate: CanonicalProjectModel = {
+      ...model,
+      version: model.version + 1,
+      rooms: model.rooms.filter((room) => room.id !== selectedRoom.id),
+      openings: model.openings.filter((opening) => opening.roomId !== selectedRoom.id),
+      stairs: model.stairs.filter((stair) => stair.roomId !== selectedRoom.id),
+    };
+    if (commitDraft(candidate, `${selectedRoom.name} deleted.`)) {
+      setSelectedRoomId(null);
+    }
+  };
+
   const handleSnapWalls = () => {
     pushHistory();
     const preview = canonicalProjectStore.preview(model, climate);
@@ -503,6 +588,8 @@ export const StudioWorkspace: React.FC<StudioWorkspaceProps> = ({
               <RoomInspector
                 room={selectedRoom}
                 onApply={handleApplyRoom}
+                onAddRoom={handleAddRoom}
+                onDeleteRoom={handleDeleteRoom}
                 onFocus3D={handleFocus3D}
                 onDuplicate={handleDuplicateRoom}
               />

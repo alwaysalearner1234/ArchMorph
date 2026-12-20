@@ -1,10 +1,12 @@
 import React from 'react';
-import { Box, Copy, Move, Ruler, Save } from 'lucide-react';
+import { Box, Copy, Move, Plus, Ruler, Save, Trash2 } from 'lucide-react';
 import { RoomPolygon } from '../../contracts/canonicalModel';
 
 interface RoomInspectorProps {
   room: RoomPolygon | null;
   onApply: (patch: Partial<Pick<RoomPolygon, 'name' | 'width' | 'height' | 'x' | 'y'>>) => void;
+  onAddRoom: () => void;
+  onDeleteRoom: () => void;
   onFocus3D: () => void;
   onDuplicate: () => void;
 }
@@ -17,6 +19,8 @@ const labelClass = 'mb-1 block text-[10px] font-medium uppercase tracking-wide t
 export const RoomInspector: React.FC<RoomInspectorProps> = ({
   room,
   onApply,
+  onAddRoom,
+  onDeleteRoom,
   onFocus3D,
   onDuplicate,
 }) => {
@@ -27,6 +31,7 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
     x: room?.x ?? 0,
     y: room?.y ?? 0,
   });
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
 
   React.useEffect(() => {
     if (!room) return;
@@ -37,6 +42,7 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
       x: room.x,
       y: room.y,
     });
+    setConfirmingDelete(false);
   }, [room]);
 
   if (!room) {
@@ -46,6 +52,14 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
         <p className="mt-1 text-xs text-stone-500">
           Select a room on the plan to edit its name, size, and position.
         </p>
+        <button
+          type="button"
+          onClick={onAddRoom}
+          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Add a room
+        </button>
       </section>
     );
   }
@@ -61,9 +75,20 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
             {room.kind} · level {room.floorIndex + 1}
           </p>
         </div>
-        <span className="rounded-full bg-stone-100 px-2 py-1 font-mono text-[10px] text-stone-600">
-          {area.toFixed(1)} m²
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onAddRoom}
+            title="Add a room"
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[10px] font-medium text-stone-600 transition hover:bg-stone-50"
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />
+            Add
+          </button>
+          <span className="rounded-full bg-stone-100 px-2 py-1 font-mono text-[10px] text-stone-600">
+            {area.toFixed(1)} m²
+          </span>
+        </div>
       </div>
 
       <div className="space-y-3 p-5">
@@ -159,22 +184,41 @@ export const RoomInspector: React.FC<RoomInspectorProps> = ({
           Apply room changes
         </button>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={onFocus3D}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-[11px] font-medium text-stone-700 transition hover:bg-stone-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 py-2 text-[11px] font-medium text-stone-700 transition hover:bg-stone-50"
           >
             <Box className="h-3.5 w-3.5" aria-hidden="true" />
-            View in 3D
+            3D
           </button>
           <button
             type="button"
             onClick={onDuplicate}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-[11px] font-medium text-stone-700 transition hover:bg-stone-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2 py-2 text-[11px] font-medium text-stone-700 transition hover:bg-stone-50"
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            Duplicate
+            Copy
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirmingDelete) {
+                setConfirmingDelete(true);
+                return;
+              }
+              setConfirmingDelete(false);
+              onDeleteRoom();
+            }}
+            className={
+              confirmingDelete
+                ? 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-2 py-2 text-[11px] font-semibold text-white transition hover:bg-red-700'
+                : 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2 py-2 text-[11px] font-medium text-red-700 transition hover:bg-red-50'
+            }
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {confirmingDelete ? 'Confirm' : 'Delete'}
           </button>
         </div>
       </div>

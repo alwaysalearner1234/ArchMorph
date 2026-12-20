@@ -50,7 +50,7 @@ export const FloorPlan2DCanvas: React.FC<FloorPlan2DCanvasProps> = ({
 }) => {
   const floors = Array.from(new Set(model.rooms.map((r) => r.floorIndex))).sort((a, b) => a - b);
   const floorRooms = model.rooms.filter((r) => r.floorIndex === activeFloor);
-  const selectedRoom = floorRooms.find((r) => r.id === selectedRoomId) ?? floorRooms[0] ?? null;
+  const selectedRoom = floorRooms.find((r) => r.id === selectedRoomId) ?? null;
 
   const errorRoomIds = new Set(
     report.findings.filter((f) => f.severity === 'error' && f.roomId).map((f) => f.roomId!)
