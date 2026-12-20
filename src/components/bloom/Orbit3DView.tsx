@@ -212,9 +212,9 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
         {labelRoomIds.has(room.id) && (
           <text
             x={labelPoint.x}
-            y={labelPoint.y}
+            y={labelPoint.y - (room.name.includes('/') ? 4 : 0)}
             textAnchor="middle"
-            fontSize={9.5}
+            fontSize={9}
             fontWeight={600}
             fill="#0F172A"
             stroke="#FFFFFF"
@@ -222,7 +222,11 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
             paintOrder="stroke"
             style={{ pointerEvents: 'none' }}
           >
-            {room.name}
+            {room.name.split(/\s*\/\s*/).map((line, index) => (
+              <tspan key={`${line}-${index}`} x={labelPoint.x} dy={index === 0 ? 0 : 8}>
+                {line}
+              </tspan>
+            ))}
           </text>
         )}
       </g>
