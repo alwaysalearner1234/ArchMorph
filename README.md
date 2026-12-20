@@ -252,6 +252,39 @@ The development server starts on port `3000`.
 | `npm run lint` | Run TypeScript typechecking (`tsc --noEmit`) |
 | `npm run build` | Build production bundle into `dist/` |
 
+### Deployment
+
+ArchMorph is a static Vite app. No backend, database, or runtime environment variables are required for the current feature set.
+
+**Vercel (recommended):**
+
+1. Import `alwaysalearner1234/ArchMorph` at https://vercel.com/new.
+2. Use the **Vite** preset.
+3. Set **Build Command** to `npm run build`, **Output Directory** to `dist`, and **Install Command** to `npm ci`.
+4. Deploy.
+
+**Netlify / Cloudflare Pages:**
+
+- Build command: `npm run build`
+- Publish/output directory: `dist`
+
+**Any static host:**
+
+```bash
+npm ci
+npm run build
+# upload dist/ to nginx, S3 + CloudFront, Firebase Hosting, etc.
+```
+
+**Local production preview:**
+
+```bash
+npm run build
+npm run preview
+```
+
+The current app uses internal state navigation, so no SPA rewrite rules are needed. If client-side URL routes are added later, add a fallback rewrite to `index.html`.
+
 ### Export Artifacts
 
 | Artifact | Contents |
