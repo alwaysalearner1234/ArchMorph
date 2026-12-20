@@ -21,7 +21,7 @@ ArchMorph is a browser-based architectural planning studio built around a **sing
   - Advisory-stamped **SVG** floor plans, canonical **JSON** exports, **DXF + BIM metadata** handoff, validation reports, schedules, and a one-click architect bundle.
 - **Canonical Store & 57 Typed Tools (`src/state/`, `src/tools/`)**
   - Single canonical project store with atomic validation guards and a typed WebMCP router covering Inspect (12), Design (12), Measure (10), Validate (13), and Export (10) operations.
-- **Track 2 Research Brief (`docs/track-2-tooling-gaps.md`)**
+- **Track 2 Research Brief (`docs/track-2-tooling-gaps-and-limitations.md`)**
   - Historical tooling landscape, market gaps, change-order context, and the four remaining certification boundaries.
 
 ## Key Features (Implemented · `chillsodealwayd` Track)
@@ -49,7 +49,7 @@ ArchMorph is a browser-based architectural planning studio built around a **sing
 | Track / Owner | Scope & Responsibilities | Repository Modules |
 | :--- | :--- | :--- |
 | **Track 1 · `chillsodealwayd`** | 2D Floor Plan Canvas, Live Metrics HUD, Starting-Design Intake & Generator, Geometry Alignment, Staircase & Habitability Validation, Deeper Diagnostic Evaluators, Unit Tests, Track 1 Research Doc | `src/contracts/`, `src/geometry/`, `src/validation/`, `src/generator/`, `src/components/chillsodealwayd/`, `src/tests/`, `docs/track-1-problem-and-archmorph-evidence.md` |
-| **Track 2 · `Bloom`** | 3D Orbit & Walk Mode, Starter Interiors, Inspector Diagnostic Badges & Advisory Boundary UI, Structured Exports (`SVG` / `JSON` / CAD-BIM handoff), Canonical Store, 57 typed tools, Track 2 Tooling Gaps Doc | `src/components/bloom/`, `src/state/`, `src/tools/`, `src/export/`, `docs/track-2-tooling-gaps.md` |
+| **Track 2 · `Bloom`** | 3D Orbit & Walk Mode, Starter Interiors, Inspector Diagnostic Badges & Advisory Boundary UI, Structured Exports (`SVG` / `JSON` / CAD-BIM handoff), Canonical Store, 57 typed tools, Track 2 Tooling Gaps Doc | `src/components/bloom/`, `src/state/`, `src/tools/`, `src/export/`, `docs/track-2-tooling-gaps-and-limitations.md` |
 
 ---
 
@@ -66,7 +66,8 @@ ArchMorph is a browser-based architectural planning studio built around a **sing
 ```text
 ├── docs/
 │   ├── track-1-problem-and-archmorph-evidence.md   # Track 1 problem statement & solution mapping (#1)
-│   └── track-2-tooling-gaps.md                     # Track 2 tooling landscape & certification boundaries (#2)
+│   ├── track-2-tooling-gaps-and-limitations.md     # Track 2 tooling landscape & certification boundaries (#2)
+│   └── final-submission-brief.md                   # Joint 2-track submission brief & source verification (#4)
 ├── src/
 │   ├── contracts/
 │   │   └── canonicalModel.ts                       # Shared canonical schema & diagnostic types
