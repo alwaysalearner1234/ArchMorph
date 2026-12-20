@@ -23,6 +23,8 @@ ArchMorph is a browser-based architectural planning studio built around a **sing
   - Single canonical project store with atomic validation guards and a typed WebMCP router covering Inspect (12), Design (12), Measure (10), Validate (13), and Export (10) operations.
 - **Track 2 Research Brief (`docs/track-2-tooling-gaps-and-limitations.md`)**
   - Historical tooling landscape, market gaps, change-order context, and the four remaining certification boundaries.
+- **Joint Submission Brief (`docs/final-submission-brief.md`)**
+  - Unified Track 1 + Track 2 narrative, source-verification table, and acceptance-criteria checklist for the complete submission package.
 
 ## Key Features (Implemented · `chillsodealwayd` Track)
 
@@ -40,7 +42,51 @@ ArchMorph is a browser-based architectural planning studio built around a **sing
   - **`validateStaircases`**: Enforces riser/tread ergonomics, bottom/top landings, and `>= 2.0m` headroom clearance.
   - **`evaluateDeeperDiagnostics`**: Evaluates daylighting, cross-ventilation, privacy zoning, accessibility clearances (`>= 1.0m` corridor / `>= 0.85m` door), and climate orientation.
 - **Submission & Two-Track Coordination Workspace**
-  - Pre-configured GitHub issue launcher, duplicate detector, FE/BE zero-collision work division tracker, 3-day submission schedule, and Track 1 research brief (`docs/track-1-problem-and-archmorph-evidence.md`).
+  - Pre-configured GitHub issue launcher, duplicate detector, FE/BE zero-collision work division tracker, and 3-day submission schedule.
+  - Completed research package: Track 1 brief (`docs/track-1-problem-and-archmorph-evidence.md`), Track 2 brief (`docs/track-2-tooling-gaps-and-limitations.md`), and joint submission brief (`docs/final-submission-brief.md`).
+
+---
+
+## Implementation Status
+
+All tracked issues are closed. The repository has **0 open issues**.
+
+| Issue | Track | Delivered | Status |
+| :--- | :--- | :--- | :--- |
+| #1 | Track 1 | Problem statement, target audience, and failure-mode evidence | Closed |
+| #2 | Track 2 | Tooling landscape, market gaps, and certification boundaries | Closed |
+| #3 | Track 1 | Canonical 2D floor plan canvas and room editing | Closed |
+| #4 | Joint | Two-track research briefs and final submission brief | Closed |
+| #5 | Track 2 | Canonical state, 57 typed tools, and export pipeline | Closed |
+| #6 | Track 2 | 3D Orbit, Walk Mode, and certification boundary UI | Closed |
+| #7 | Track 1 | Geometry alignment, staircase, and habitability validation | Closed |
+| #8 | Track 1 | 2D/3D/walk frontend surfaces | Closed |
+| #9 | Track 1 | Prompt-to-canonical-model generator and multi-floor support | Closed |
+| #10 | Track 2 | Deeper diagnostics and structured architect export | Closed |
+| #11 | Track 1 | 6-parameter starting-design intake | Closed |
+| #12 | Track 1 | Generator backend and atomic rejection | Closed |
+| #13 | Track 2 | Multi-floor 3D/walk, starter interiors, badges, and boundary UI | Closed |
+| #14 | Track 2 | Shared canonical contract, WebMCP wiring, and handoff exports | Closed |
+
+## Canonical Data Flow
+
+```text
+Starting-Design Generator
+        │
+        ▼
+canonicalProjectStore.commit()  ── rejects invalid geometry atomically
+        │
+        ├── 2D Floor Plan (chillsodealwayd)
+        ├── 3D Orbit / Walk Mode (Bloom)
+        ├── Inspector Diagnostics + Advisory Boundary (Bloom)
+        └── Export Pipeline (Bloom)
+              ├── SVG floor plans
+              ├── Canonical JSON
+              ├── DXF + BIM handoff metadata
+              └── Validation reports / schedules / manifest
+```
+
+Every surface reads the same model. No surface keeps a second copy, so a change accepted by the store appears everywhere without sheet drift.
 
 ---
 
@@ -139,9 +185,32 @@ The development server starts on port `3000`.
 
 ---
 
+## Export Artifacts
+
+| Artifact | Contents |
+| :--- | :--- |
+| **SVG floor plan** | Per-level plan with plot, setbacks, room polygons, openings, stair hatching, title block, and advisory stamp. |
+| **Canonical JSON** | `archmorph.canonical-export/v1` model, metrics, diagnostics grouped by category, and advisory metadata. |
+| **DXF drawing** | ASCII CAD handoff with levels, spaces, walls, openings, and stairs. |
+| **BIM metadata** | `archmorph.bim-handoff/v1` levels, spaces, walls, openings, stairs, units, and non-certification boundaries. |
+| **Validation report** | Grouped findings, severity counts, and remediation hints. |
+| **Schedules** | Room schedule and opening schedule derived from the canonical model. |
+| **Manifest** | Bundle index with model version, generated timestamp, and artifact list. |
+
+---
+
 ## Verification
 
-Run the test suite, typecheck, and production build before pushing:
+Last verified: **2026-12-20**
+
+| Check | Result |
+| :--- | :--- |
+| `npm test` | **14/14 passing** |
+| `npm run lint` (`tsc --noEmit`) | **clean** |
+| `npm run build` | **successful** |
+| Browser check | 2D studio, 3D Orbit, Walk Mode, inspector badges, advisory notice, and export feedback render correctly |
+
+Run the full gate before pushing:
 
 ```bash
 npm test && npm run lint && npm run build
