@@ -2,11 +2,6 @@
 
 > Browser-based architecture studio where a human and an AI agent design, validate, and walk through a home together on one canonical 2D/3D model.
 
-**Repository:** [`alwaysalearner1234/ArchMorph`](https://github.com/alwaysalearner1234/ArchMorph)  
-**Live Studio:** [archmorph-studio.musfk.chatgpt.site](https://archmorph-studio.musfk.chatgpt.site/)  
-**Devpost:** [devpost.com/software/archmorph](https://devpost.com/software/archmorph)
-
----
 
 ## Inspiration
 
