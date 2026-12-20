@@ -360,7 +360,7 @@ export function generateStartingDesign(
 
   const candidate: CanonicalProjectModel = {
     id: 'archmorph-starter-home',
-    name: `${intake.familySize}-Person ${intake.climate} Home Concept`,
+    name: `${intake.familySize}-person ${intake.climate.replace('-', ' ')} home`,
     version: (previousSafeModel?.version ?? 0) + 1,
     plot: {
       widthM: intake.plotWidthM,

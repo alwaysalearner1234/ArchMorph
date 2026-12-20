@@ -15,6 +15,7 @@ export interface CanonicalSnapshot {
 
 export interface CommitResult {
   ok: boolean;
+  applied: boolean;
   snapshot: CanonicalSnapshot;
   rejectionReason?: string;
 }
@@ -75,6 +76,7 @@ export class CanonicalProjectStore {
     if (!hasFiniteGeometry(candidate)) {
       return {
         ok: false,
+        applied: false,
         snapshot: this.snapshot,
         rejectionReason:
           'Candidate model contains non-finite or non-positive geometry; prior canonical state preserved.',
@@ -86,6 +88,7 @@ export class CanonicalProjectStore {
     if (report.errorCount > 0) {
       return {
         ok: false,
+        applied: false,
         snapshot: this.snapshot,
         rejectionReason:
           report.findings.find((finding) => finding.severity === 'error')?.detail ??
@@ -100,7 +103,46 @@ export class CanonicalProjectStore {
       revision: this.snapshot.revision + 1,
     };
     this.emit();
-    return { ok: true, snapshot: this.snapshot };
+    return { ok: true, applied: true, snapshot: this.snapshot };
+  }
+
+  /**
+   * Interactive editing commit. Unlike `commit`, validation errors do not block
+   * the update, so dragging a room can leave a visible, actionable warning.
+   * Non-finite geometry is still rejected atomically.
+   */
+  commitDraft(
+    candidate: CanonicalProjectModel,
+    climate: ClimateZone = this.snapshot.climate
+  ): CommitResult {
+    if (!hasFiniteGeometry(candidate)) {
+      return {
+        ok: false,
+        applied: false,
+        snapshot: this.snapshot,
+        rejectionReason:
+          'Candidate model contains non-finite or non-positive geometry; prior canonical state preserved.',
+      };
+    }
+
+    const { alignedModel, report } = validateModel(candidate, climate);
+    this.snapshot = {
+      model: alignedModel,
+      report,
+      climate,
+      revision: this.snapshot.revision + 1,
+    };
+    this.emit();
+
+    return {
+      ok: report.errorCount === 0,
+      applied: true,
+      snapshot: this.snapshot,
+      rejectionReason:
+        report.errorCount > 0
+          ? report.findings.find((finding) => finding.severity === 'error')?.detail
+          : undefined,
+    };
   }
 
   preview(
@@ -119,7 +161,7 @@ export class CanonicalProjectStore {
       revision: this.snapshot.revision + 1,
     };
     this.emit();
-    return { ok: report.errorCount === 0, snapshot: this.snapshot };
+    return { ok: report.errorCount === 0, applied: true, snapshot: this.snapshot };
   }
 
   private emit(): void {

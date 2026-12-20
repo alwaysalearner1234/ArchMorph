@@ -70,6 +70,7 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
   onSelectRoom,
 }) => {
   const [rotation, setRotation] = React.useState<number>(35);
+  const [zoom, setZoom] = React.useState<number>(1.35);
   const [cutaway, setCutaway] = React.useState<boolean>(true);
   const [showInteriors, setShowInteriors] = React.useState<boolean>(true);
 
@@ -100,19 +101,54 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
     }
     const xs = projected.map((point) => point.x);
     const ys = projected.map((point) => point.y);
-    const pad = 56;
+    const pad = 36;
     const minX = Math.min(...xs) - pad;
     const minY = Math.min(...ys) - pad;
     const width = Math.max(240, Math.max(...xs) - minX + pad);
     const height = Math.max(220, Math.max(...ys) - minY + pad);
-    return `${minX.toFixed(1)} ${minY.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)}`;
-  }, [centerX, centerY, model.plot.depthM, model.plot.widthM, rotation, topZ]);
+    const centerXView = minX + width / 2;
+    const centerYView = minY + height / 2;
+    const zoomedWidth = width / zoom;
+    const zoomedHeight = height / zoom;
+    return `${(centerXView - zoomedWidth / 2).toFixed(1)} ${(
+      centerYView -
+      zoomedHeight / 2
+    ).toFixed(1)} ${zoomedWidth.toFixed(1)} ${zoomedHeight.toFixed(1)}`;
+  }, [centerX, centerY, model.plot.depthM, model.plot.widthM, rotation, topZ, zoom]);
 
   const errorRoomIds = new Set(
     report.findings
       .filter((finding) => finding.severity === 'error' && finding.roomId)
       .map((finding) => finding.roomId!)
   );
+
+  const labelRoomIds = React.useMemo(() => {
+    const accepted: Array<{ x: number; y: number }> = [];
+    const ids = new Set<string>();
+    const sorted = [...model.rooms].sort(
+      (a, b) => b.width * b.height - a.width * a.height
+    );
+    for (const room of sorted) {
+      const point = project(
+        room.x + room.width / 2,
+        room.y + room.height / 2,
+        room.floorIndex * FLOOR_TO_FLOOR_M + WALL_HEIGHT_M + 0.1,
+        centerX,
+        centerY,
+        rotation
+      );
+      const clear =
+        room.id === selectedRoomId ||
+        accepted.every(
+          (other) => Math.hypot(point.x - other.x, point.y - other.y) > 30
+        );
+      if (clear) {
+        accepted.push(point);
+        ids.add(room.id);
+      }
+    }
+    return ids;
+  }, [centerX, centerY, model.rooms, rotation, selectedRoomId]);
 
   const renderRoom = (room: RoomPolygon) => {
     const baseZ = room.floorIndex * FLOOR_TO_FLOOR_M;
@@ -173,17 +209,22 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
           strokeWidth={strokeWidth}
           opacity={topOpacity}
         />
-        <text
-          x={labelPoint.x}
-          y={labelPoint.y}
-          textAnchor="middle"
-          fontSize={9}
-          fontWeight={600}
-          fill="#0F172A"
-          style={{ pointerEvents: 'none' }}
-        >
-          {room.name}
-        </text>
+        {labelRoomIds.has(room.id) && (
+          <text
+            x={labelPoint.x}
+            y={labelPoint.y}
+            textAnchor="middle"
+            fontSize={9.5}
+            fontWeight={600}
+            fill="#0F172A"
+            stroke="#FFFFFF"
+            strokeWidth={2.4}
+            paintOrder="stroke"
+            style={{ pointerEvents: 'none' }}
+          >
+            {room.name}
+          </text>
+        )}
       </g>
     );
   };
@@ -245,11 +286,9 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
     <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
       <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            3D Orbit · Live Cutaway Walkthrough
-          </h2>
+          <h2 className="text-sm font-semibold text-slate-900">3D orbit</h2>
           <p className="text-xs text-slate-500">
-            Extruded from the canonical model · {renderedFloors.length}/{floors.length} levels shown
+            {renderedFloors.length}/{floors.length} levels shown · drag the rotation slider to orbit
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -313,6 +352,27 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
         <span className="text-xs font-mono text-slate-600 tabular-nums w-12 text-right">
           {rotation}°
         </span>
+        <div className="flex items-center gap-1 border-l border-slate-200 pl-3">
+          <button
+            type="button"
+            onClick={() => setZoom((value) => Math.max(0.7, Math.round((value - 0.1) * 10) / 10))}
+            className="w-7 h-7 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm leading-none"
+            aria-label="Zoom out"
+          >
+            −
+          </button>
+          <span className="text-xs font-mono text-slate-600 tabular-nums w-12 text-center">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((value) => Math.min(1.8, Math.round((value + 0.1) * 10) / 10))}
+            className="w-7 h-7 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm leading-none"
+            aria-label="Zoom in"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       <div className="bg-slate-50/40 p-3 overflow-hidden">
@@ -411,16 +471,21 @@ export const Orbit3DView: React.FC<Orbit3DViewProps> = ({
                   strokeWidth={2}
                   strokeDasharray="4 2"
                 />
-                <text
-                  x={end.x}
-                  y={end.y - 4}
-                  textAnchor="middle"
-                  fontSize={8}
-                  fill="#9A3412"
-                  style={{ pointerEvents: 'none' }}
-                >
-                  stair transition · {stair.headroomClearanceM.toFixed(2)} m headroom
-                </text>
+                {host.id === selectedRoomId && (
+                  <text
+                    x={end.x}
+                    y={end.y - 4}
+                    textAnchor="middle"
+                    fontSize={8}
+                    fill="#9A3412"
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                    paintOrder="stroke"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    stair · {stair.headroomClearanceM.toFixed(2)} m headroom
+                  </text>
+                )}
               </g>
             );
           })}

@@ -1,623 +1,222 @@
 import React from 'react';
 import {
-  LayoutGrid,
-  GitPullRequestDraft,
-  Layers,
-  Cpu,
-  FileText,
-  ExternalLink,
-  Menu,
-  X,
-  PenTool,
   Box,
+  DraftingCompass,
+  ExternalLink,
+  FileText,
+  Footprints,
+  Menu,
+  PenTool,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
-import {
-  ARBITER_FE_BE_SPLIT,
-  ARBITER_HACKS_ISSUES,
-  ArbiterHacksIssueSpec,
-  ArbiterSplitIssueSpec,
-  ENGINEERING_ISSUES,
-  EngineeringIssueSpec,
-  PROJECT_META,
-  REPO_ISSUES_URL,
-  REPO_NAME,
-  REPO_OWNER,
-  REPO_URL,
-  TRACKS,
-  TrackSpec,
-} from './data/submissionPlan';
-import { OverviewView, TrackLocalState } from './components/OverviewView';
-import { TrackIssueView } from './components/TrackIssueView';
-import { DeliverablesView } from './components/DeliverablesView';
-import { EngineeringIssueState, WorkDivisionView } from './components/WorkDivisionView';
-import {
-  ArbiterHacksLocalState,
-  ArbiterHacksView,
-  ArbiterSplitLocalState,
-} from './components/ArbiterHacksView';
-import { fetchRepoIssues, GitHubFetchResult, matchTrackIssue } from './utils/github';
-import { ChillsodealwaydStudioView } from './components/chillsodealwayd/ChillsodealwaydStudioView';
-import { BloomStudioView } from './components/bloom/BloomStudioView';
+import { ProjectPage } from './components/studio/ProjectPage';
+import { StudioView, StudioWorkspace } from './components/studio/StudioWorkspace';
 
-type ActiveSection =
-  | 'studio-2d'
-  | 'bloom-studio'
-  | 'overview'
-  | 'arbiter-hacks'
-  | 'work-split'
-  | 'track-1'
-  | 'track-2'
-  | 'deliverables';
+type Page = 'studio' | 'project';
 
-const STORAGE_KEY = 'archmorph_submission_workspace_v3';
-const PREV_STORAGE_KEY = 'archmorph_submission_workspace_v2';
+const REPO_URL = 'https://github.com/alwaysalearner1234/ArchMorph';
 
-function buildInitialTrackState(track: TrackSpec): TrackLocalState {
-  return {
-    title: track.defaultTitle,
-    assignee: track.defaultAssignee,
-    labelsInput: track.defaultLabels.join(', '),
-    body: track.defaultBody,
-    checkedCriteria: {},
-    markedRaisedUrl: '',
-    deliverableDraft: track.defaultDeliverableDraft,
-  };
-}
-
-function buildInitialEngineeringState(spec: EngineeringIssueSpec): EngineeringIssueState {
-  return {
-    title: spec.defaultTitle,
-    assignee: spec.defaultAssignee,
-    labelsInput: spec.defaultLabels.join(', '),
-    body: spec.defaultBody,
-    markedRaisedUrl: '',
-  };
-}
-
-function buildInitialEngineeringStates(): Record<string, EngineeringIssueState> {
-  const map: Record<string, EngineeringIssueState> = {};
-  for (const spec of ENGINEERING_ISSUES) {
-    map[spec.id] = buildInitialEngineeringState(spec);
-  }
-  return map;
-}
-
-function buildInitialArbiterState(spec: ArbiterHacksIssueSpec): ArbiterHacksLocalState {
-  return {
-    title: spec.defaultTitle,
-    assignee: spec.defaultAssignee,
-    labelsInput: spec.defaultLabels.join(', '),
-    body: spec.defaultBody,
-    checkedCriteria: {},
-  };
-}
-
-function buildInitialArbiterSplitState(spec: ArbiterSplitIssueSpec): ArbiterSplitLocalState {
-  return {
-    title: spec.defaultTitle,
-    assignee: spec.defaultAssignee,
-    labelsInput: spec.defaultLabels.join(', '),
-    body: spec.defaultBody,
-  };
-}
-
-function buildInitialArbiterSplitStates(): Record<string, ArbiterSplitLocalState> {
-  const map: Record<string, ArbiterSplitLocalState> = {};
-  for (const spec of ARBITER_FE_BE_SPLIT) {
-    map[spec.id] = buildInitialArbiterSplitState(spec);
-  }
-  return map;
-}
-
-function loadSavedWorkspace(): {
-  trackStates: Record<'track-1' | 'track-2', TrackLocalState>;
-  engineeringStates: Record<string, EngineeringIssueState>;
-  arbiterStates: Record<'arbiter-track-1' | 'arbiter-track-2', ArbiterHacksLocalState>;
-  arbiterSplitStates: Record<string, ArbiterSplitLocalState>;
-  arbiterAlignment: string;
-  scheduleChecks: Record<string, boolean>;
-} {
-  const fallback = {
-    trackStates: {
-      'track-1': buildInitialTrackState(TRACKS[0]),
-      'track-2': buildInitialTrackState(TRACKS[1]),
-    },
-    engineeringStates: buildInitialEngineeringStates(),
-    arbiterStates: {
-      'arbiter-track-1': buildInitialArbiterState(ARBITER_HACKS_ISSUES[0]),
-      'arbiter-track-2': buildInitialArbiterState(ARBITER_HACKS_ISSUES[1]),
-    },
-    arbiterSplitStates: buildInitialArbiterSplitStates(),
-    arbiterAlignment: '',
-    scheduleChecks: {},
-  };
-
-  try {
-    const raw =
-      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(PREV_STORAGE_KEY);
-    if (!raw) {
-      return fallback;
-    }
-    const parsed = JSON.parse(raw) as Partial<{
-      trackStates: Record<'track-1' | 'track-2', Partial<TrackLocalState>>;
-      engineeringStates: Record<string, Partial<EngineeringIssueState>>;
-      arbiterStates: Record<'arbiter-track-1' | 'arbiter-track-2', Partial<ArbiterHacksLocalState>>;
-      arbiterSplitStates: Record<string, Partial<ArbiterSplitLocalState>>;
-      arbiterAlignment: string;
-      scheduleChecks: Record<string, boolean>;
-    }>;
-
-    const mergedEngineering: Record<string, EngineeringIssueState> = {
-      ...fallback.engineeringStates,
-    };
-    for (const spec of ENGINEERING_ISSUES) {
-      if (parsed.engineeringStates?.[spec.id]) {
-        mergedEngineering[spec.id] = {
-          ...fallback.engineeringStates[spec.id],
-          ...parsed.engineeringStates[spec.id],
-        };
-      }
-    }
-
-    const mergedArbiterSplit: Record<string, ArbiterSplitLocalState> = {
-      ...fallback.arbiterSplitStates,
-    };
-    for (const spec of ARBITER_FE_BE_SPLIT) {
-      if (parsed.arbiterSplitStates?.[spec.id]) {
-        mergedArbiterSplit[spec.id] = {
-          ...fallback.arbiterSplitStates[spec.id],
-          ...parsed.arbiterSplitStates[spec.id],
-        };
-      }
-    }
-
-    return {
-      trackStates: {
-        'track-1': {
-          ...fallback.trackStates['track-1'],
-          ...(parsed.trackStates?.['track-1'] ?? {}),
-        },
-        'track-2': {
-          ...fallback.trackStates['track-2'],
-          ...(parsed.trackStates?.['track-2'] ?? {}),
-        },
-      },
-      engineeringStates: mergedEngineering,
-      arbiterStates: {
-        'arbiter-track-1': {
-          ...fallback.arbiterStates['arbiter-track-1'],
-          ...(parsed.arbiterStates?.['arbiter-track-1'] ?? {}),
-        },
-        'arbiter-track-2': {
-          ...fallback.arbiterStates['arbiter-track-2'],
-          ...(parsed.arbiterStates?.['arbiter-track-2'] ?? {}),
-        },
-      },
-      arbiterSplitStates: mergedArbiterSplit,
-      arbiterAlignment: parsed.arbiterAlignment ?? '',
-      scheduleChecks: parsed.scheduleChecks ?? {},
-    };
-  } catch {
-    return fallback;
-  }
-}
+const NAV_ITEMS: Array<{
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  page: Page;
+  view?: StudioView;
+}> = [
+  {
+    id: 'plan',
+    label: 'Design studio',
+    description: 'Plan, edit, and validate',
+    icon: PenTool,
+    page: 'studio',
+    view: 'plan',
+  },
+  {
+    id: 'orbit',
+    label: '3D orbit',
+    description: 'Explore the massing',
+    icon: Box,
+    page: 'studio',
+    view: 'orbit',
+  },
+  {
+    id: 'walk',
+    label: 'Walk mode',
+    description: 'Step inside the home',
+    icon: Footprints,
+    page: 'studio',
+    view: 'walk',
+  },
+  {
+    id: 'project',
+    label: 'Project & research',
+    description: 'Story, sources, boundaries',
+    icon: FileText,
+    page: 'project',
+  },
+];
 
 export default function App() {
-  const [activeSection, setActiveSection] = React.useState<ActiveSection>('studio-2d');
+  const [page, setPage] = React.useState<Page>('studio');
+  const [studioView, setStudioView] = React.useState<StudioView>('plan');
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
-  const initial = React.useMemo(() => loadSavedWorkspace(), []);
-  const [trackStates, setTrackStates] = React.useState<Record<'track-1' | 'track-2', TrackLocalState>>(
-    initial.trackStates
-  );
-  const [engineeringStates, setEngineeringStates] = React.useState<
-    Record<string, EngineeringIssueState>
-  >(initial.engineeringStates);
-  const [arbiterStates, setArbiterStates] = React.useState<
-    Record<'arbiter-track-1' | 'arbiter-track-2', ArbiterHacksLocalState>
-  >(initial.arbiterStates);
-  const [arbiterSplitStates, setArbiterSplitStates] = React.useState<
-    Record<string, ArbiterSplitLocalState>
-  >(initial.arbiterSplitStates);
-  const [arbiterAlignment, setArbiterAlignment] = React.useState<string>(initial.arbiterAlignment);
-  const [scheduleChecks, setScheduleChecks] = React.useState<Record<string, boolean>>(
-    initial.scheduleChecks
-  );
-
-  const [githubState, setGithubState] = React.useState<GitHubFetchResult>({
-    status: 'idle',
-    issues: [],
-    repoLabels: [],
-  });
-
-  React.useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          trackStates,
-          engineeringStates,
-          arbiterStates,
-          arbiterSplitStates,
-          arbiterAlignment,
-          scheduleChecks,
-        })
-      );
-    } catch {
-      // Storage quota or restricted context
-    }
-  }, [
-    trackStates,
-    engineeringStates,
-    arbiterStates,
-    arbiterSplitStates,
-    arbiterAlignment,
-    scheduleChecks,
-  ]);
-
-  const syncGitHub = React.useCallback(async () => {
-    setGithubState((prev) => ({ ...prev, status: 'loading', errorMessage: undefined }));
-    const result = await fetchRepoIssues();
-    const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setGithubState({
-      status: result.errorMessage ? 'error' : 'success',
-      issues: result.issues,
-      repoLabels: result.repoLabels,
-      errorMessage: result.errorMessage,
-      lastCheckedAt: timeLabel,
-    });
-  }, []);
-
-  React.useEffect(() => {
-    syncGitHub();
-  }, [syncGitHub]);
-
-  const updateTrack = (trackId: 'track-1' | 'track-2', patch: Partial<TrackLocalState>) => {
-    setTrackStates((prev) => ({
-      ...prev,
-      [trackId]: {
-        ...prev[trackId],
-        ...patch,
-      },
-    }));
-  };
-
-  const toggleCriterion = (trackId: 'track-1' | 'track-2', criterionId: string) => {
-    setTrackStates((prev) => ({
-      ...prev,
-      [trackId]: {
-        ...prev[trackId],
-        checkedCriteria: {
-          ...prev[trackId].checkedCriteria,
-          [criterionId]: !prev[trackId].checkedCriteria[criterionId],
-        },
-      },
-    }));
-  };
-
-  const resetTrackPrompt = (trackId: 'track-1' | 'track-2') => {
-    const spec = trackId === 'track-1' ? TRACKS[0] : TRACKS[1];
-    updateTrack(trackId, {
-      title: spec.defaultTitle,
-      assignee: spec.defaultAssignee,
-      labelsInput: spec.defaultLabels.join(', '),
-      body: spec.defaultBody,
-    });
-  };
-
-  const resetDeliverable = (trackId: 'track-1' | 'track-2') => {
-    const spec = trackId === 'track-1' ? TRACKS[0] : TRACKS[1];
-    updateTrack(trackId, { deliverableDraft: spec.defaultDeliverableDraft });
-  };
-
-  const toggleScheduleCheck = (key: string) => {
-    setScheduleChecks((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const updateEngineeringIssue = (issueId: string, patch: Partial<EngineeringIssueState>) => {
-    setEngineeringStates((prev) => ({
-      ...prev,
-      [issueId]: {
-        ...prev[issueId],
-        ...patch,
-      },
-    }));
-  };
-
-  const resetEngineeringIssue = (issueId: string) => {
-    const spec = ENGINEERING_ISSUES.find((item) => item.id === issueId);
-    if (!spec) return;
-    setEngineeringStates((prev) => ({
-      ...prev,
-      [issueId]: buildInitialEngineeringState(spec),
-    }));
-  };
-
-  const updateArbiterTrack = (
-    id: 'arbiter-track-1' | 'arbiter-track-2',
-    patch: Partial<ArbiterHacksLocalState>
-  ) => {
-    setArbiterStates((prev) => ({
-      ...prev,
-      [id]: {
-        ...prev[id],
-        ...patch,
-      },
-    }));
-  };
-
-  const toggleArbiterCriterion = (
-    id: 'arbiter-track-1' | 'arbiter-track-2',
-    criterionId: string
-  ) => {
-    setArbiterStates((prev) => ({
-      ...prev,
-      [id]: {
-        ...prev[id],
-        checkedCriteria: {
-          ...prev[id].checkedCriteria,
-          [criterionId]: !prev[id].checkedCriteria[criterionId],
-        },
-      },
-    }));
-  };
-
-  const resetArbiterTrack = (id: 'arbiter-track-1' | 'arbiter-track-2') => {
-    const spec = ARBITER_HACKS_ISSUES.find((item) => item.id === id);
-    if (!spec) return;
-    setArbiterStates((prev) => ({
-      ...prev,
-      [id]: buildInitialArbiterState(spec),
-    }));
-  };
-
-  const updateArbiterSplitIssue = (id: string, patch: Partial<ArbiterSplitLocalState>) => {
-    setArbiterSplitStates((prev) => ({
-      ...prev,
-      [id]: {
-        ...prev[id],
-        ...patch,
-      },
-    }));
-  };
-
-  const resetArbiterSplitIssue = (id: string) => {
-    const spec = ARBITER_FE_BE_SPLIT.find((item) => item.id === id);
-    if (!spec) return;
-    setArbiterSplitStates((prev) => ({
-      ...prev,
-      [id]: buildInitialArbiterSplitState(spec),
-    }));
-  };
-
-  const sectionBreadcrumbLabel =
-    activeSection === 'studio-2d'
-      ? '2D Studio · chillsodealwayd'
-      : activeSection === 'bloom-studio'
-      ? '3D Studio · Bloom'
-      : activeSection === 'overview'
-      ? 'Overview & Schedule'
-      : activeSection === 'arbiter-hacks'
-      ? 'Arbiter Hacks Upgrade Split'
-      : activeSection === 'work-split'
-      ? 'FE / BE Work Split'
-      : activeSection === 'track-1'
-      ? 'Track 1 · chillsodealwayd'
-      : activeSection === 'track-2'
-      ? 'Track 2 · Bloom'
-      : 'Deliverables & Citations';
-
-  const navItems: Array<{
-    id: ActiveSection;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    { id: 'studio-2d', label: '2D Studio (chillsodealwayd)', icon: PenTool },
-    { id: 'bloom-studio', label: '3D Studio (Bloom)', icon: Box },
-    { id: 'arbiter-hacks', label: 'Arbiter Hacks Split', icon: Cpu },
-    { id: 'overview', label: 'Overview & Schedule', icon: LayoutGrid },
-    { id: 'work-split', label: 'FE / BE Work Split', icon: Layers },
-    { id: 'track-1', label: 'Track 1 · chillsodealwayd', icon: GitPullRequestDraft },
-    { id: 'track-2', label: 'Track 2 · Bloom', icon: GitPullRequestDraft },
-    { id: 'deliverables', label: 'Deliverables & Brief', icon: FileText },
-  ];
-
-  const handleSelectNav = (id: ActiveSection) => {
-    setActiveSection(id);
+  const selectNav = (item: (typeof NAV_ITEMS)[number]) => {
+    setPage(item.page);
+    if (item.view) setStudioView(item.view);
     setMobileNavOpen(false);
   };
 
+  const openStudio = (view: StudioView = 'plan') => {
+    setPage('studio');
+    setStudioView(view);
+  };
+
+  const navButton = (item: (typeof NAV_ITEMS)[number]) => {
+    const Icon = item.icon;
+    const active = page === item.page && (item.page === 'project' || studioView === item.view);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => selectNav(item)}
+        className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+          active
+            ? 'bg-stone-900 text-white shadow-sm'
+            : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+        }`}
+      >
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+            active ? 'bg-white/10 text-teal-300' : 'bg-stone-100 text-stone-500 group-hover:bg-white'
+          }`}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-medium">{item.label}</span>
+          <span className={`block text-[11px] ${active ? 'text-stone-300' : 'text-stone-400'}`}>
+            {item.description}
+          </span>
+        </span>
+      </button>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="min-h-screen bg-[#f5f3ef] text-stone-900 lg:flex">
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/30 z-30 lg:hidden"
+          className="fixed inset-0 z-30 bg-stone-950/30 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileNavOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-[260px] bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-150 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[272px] shrink-0 flex-col border-r border-stone-200 bg-white transition-transform duration-200 lg:relative lg:inset-auto lg:z-auto lg:h-screen lg:translate-x-0 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div>
-          <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-            <a
-              href="#overview"
-              onClick={(e) => {
-                e.preventDefault();
-                handleSelectNav('overview');
-              }}
-              className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-            >
-              ArchMorph
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(false)}
-              className="lg:hidden p-1.5 text-slate-500 hover:text-slate-900 rounded-md"
-              aria-label="Close navigation"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <nav className="p-3 space-y-1" aria-label="Workspace navigation">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectNav(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-800'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-700' : 'text-slate-400'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-5">
+          <button
+            type="button"
+            onClick={() => openStudio('plan')}
+            className="flex items-center gap-3 text-left"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-teal-300">
+              <DraftingCompass className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block font-display text-lg font-bold tracking-tight text-stone-900">
+                ArchMorph
+              </span>
+              <span className="block text-[10px] uppercase tracking-[0.18em] text-stone-400">
+                Human + Agent Studio
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-900 lg:hidden"
+            aria-label="Close navigation"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div className="p-5 border-t border-slate-200 space-y-2 text-xs text-slate-500">
-          <div className="font-medium text-slate-800">Target Repository</div>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main navigation">
+          <p className="px-3 pb-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+            Studio
+          </p>
+          {NAV_ITEMS.filter((item) => item.page === 'studio').map(navButton)}
+          <p className="px-3 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-400">
+            About
+          </p>
+          {NAV_ITEMS.filter((item) => item.page === 'project').map(navButton)}
+        </nav>
+
+        <div className="space-y-3 border-t border-stone-100 p-4">
+          <div className="rounded-xl bg-stone-50 p-3">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-stone-700">
+              <ShieldCheck className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              Early-stage concept only
+            </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-stone-500">
+              Not official BIM, structural engineering, energy certification, or permit review.
+            </p>
+          </div>
           <a
             href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="block font-mono text-blue-700 hover:underline truncate"
+            className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[11px] text-stone-500 transition hover:bg-stone-50 hover:text-stone-900"
           >
-            {REPO_OWNER}/{REPO_NAME}
+            <span>View source on GitHub</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
-          <div className="pt-1 text-slate-500">{PROJECT_META.timeline}</div>
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-md"
-              aria-label="Open navigation"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 min-w-0 truncate">
-              <span className="font-medium text-slate-900 whitespace-nowrap shrink-0">
-                {PROJECT_META.title}
-              </span>
-              <span aria-hidden="true">/</span>
-              <span className="hidden sm:inline truncate">{PROJECT_META.notebook}</span>
-              <span className="hidden sm:inline" aria-hidden="true">
-                /
-              </span>
-              <span className="text-slate-700 font-medium truncate">{sectionBreadcrumbLabel}</span>
-            </div>
-          </div>
-
-          <a
-            href={REPO_ISSUES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0"
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-stone-200 bg-[#f5f3ef]/90 px-4 backdrop-blur lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+            aria-label="Open navigation"
           >
-            <span>GitHub Issues</span>
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
+            <Menu className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openStudio('plan')}
+            className="font-display text-sm font-bold tracking-tight text-stone-900"
+          >
+            ArchMorph
+          </button>
+          <button
+            type="button"
+            onClick={() => setPage('project')}
+            className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+            aria-label="Open project and research"
+          >
+            <FileText className="h-5 w-5" />
+          </button>
         </header>
 
-        <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-8 py-8">
-          {activeSection === 'studio-2d' && <ChillsodealwaydStudioView />}
-
-          {activeSection === 'bloom-studio' && <BloomStudioView />}
-
-          {activeSection === 'arbiter-hacks' && (
-            <ArbiterHacksView
-              arbiterStates={arbiterStates}
-              arbiterSplitStates={arbiterSplitStates}
-              alignmentNote={arbiterAlignment}
-              onChangeAlignmentNote={setArbiterAlignment}
-              onUpdateTrack={updateArbiterTrack}
-              onToggleCriterion={toggleArbiterCriterion}
-              onResetTrack={resetArbiterTrack}
-              onUpdateSplitIssue={updateArbiterSplitIssue}
-              onResetSplitIssue={resetArbiterSplitIssue}
-              liveIssues={githubState.issues}
-              repoLabels={githubState.repoLabels}
+        <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {page === 'studio' ? (
+            <StudioWorkspace
+              view={studioView}
+              onViewChange={setStudioView}
+              onOpenProject={() => setPage('project')}
             />
-          )}
-
-          {activeSection === 'overview' && (
-            <OverviewView
-              trackStates={trackStates}
-              engineeringStates={engineeringStates}
-              scheduleChecks={scheduleChecks}
-              onToggleScheduleCheck={toggleScheduleCheck}
-              githubState={githubState}
-              onRefreshGitHub={syncGitHub}
-              onNavigateTrack={(trackId) => setActiveSection(trackId)}
-              onNavigateWorkSplit={() => setActiveSection('work-split')}
-            />
-          )}
-
-          {activeSection === 'work-split' && (
-            <WorkDivisionView
-              issueStates={engineeringStates}
-              liveIssues={githubState.issues}
-              onUpdateIssue={updateEngineeringIssue}
-              onResetIssue={resetEngineeringIssue}
-            />
-          )}
-
-          {activeSection === 'track-1' && (
-            <TrackIssueView
-              track={TRACKS[0]}
-              state={trackStates['track-1']}
-              matchedIssue={matchTrackIssue(githubState.issues, 1, TRACKS[0].owner)}
-              onUpdate={(patch) => updateTrack('track-1', patch)}
-              onToggleCriterion={(cid) => toggleCriterion('track-1', cid)}
-              onResetTrack={() => resetTrackPrompt('track-1')}
-              onOpenDeliverables={() => setActiveSection('deliverables')}
-            />
-          )}
-
-          {activeSection === 'track-2' && (
-            <TrackIssueView
-              track={TRACKS[1]}
-              state={trackStates['track-2']}
-              matchedIssue={matchTrackIssue(githubState.issues, 2, TRACKS[1].owner)}
-              onUpdate={(patch) => updateTrack('track-2', patch)}
-              onToggleCriterion={(cid) => toggleCriterion('track-2', cid)}
-              onResetTrack={() => resetTrackPrompt('track-2')}
-              onOpenDeliverables={() => setActiveSection('deliverables')}
-            />
-          )}
-
-          {activeSection === 'deliverables' && (
-            <DeliverablesView
-              trackStates={trackStates}
-              onUpdateDeliverable={(trackId, content) =>
-                updateTrack(trackId, { deliverableDraft: content })
-              }
-              onResetDeliverable={resetDeliverable}
-            />
+          ) : (
+            <ProjectPage onOpenStudio={() => openStudio('plan')} />
           )}
         </main>
       </div>

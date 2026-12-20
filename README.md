@@ -27,6 +27,8 @@ A user can configure a land plot, define its orientation and setbacks, and build
 2. **3D Orbit:** Exterior 3D inspection from any angle across storeys, roofs, and façade features.
 3. **Walk Mode:** First-person interior walkthrough to experience room proportions, sightlines, and circulation from the inside.
 
+The deployed studio opens directly into the working canvas rather than a submission dashboard. A left rail switches between **Design Studio**, **3D Orbit**, **Walk Mode**, and **Project & Research**. Rooms can be dragged and resized directly on the plan, the inspector exposes exact dimensions and positions, edits autosave locally, and Undo restores the last valid layout.
+
 ### Real-Time Measurements and Automated Validation
 
 As the model evolves, ArchMorph calculates architectural metrics live, including room areas, gross covered area, open-site area, plot coverage, and Floor Area Ratio:
@@ -168,7 +170,8 @@ All tracked issues are closed. The repository has **0 open issues**.
 Starting-Design Generator
         │
         ▼
-canonicalProjectStore.commit()  ── rejects invalid geometry atomically
+canonicalProjectStore.commit()       ── strict path for generator & agent tools
+canonicalProjectStore.commitDraft()  ── interactive edits, visible validation warnings
         │
         ├── 2D Floor Plan (chillsodealwayd)
         ├── 3D Orbit / Walk Mode (Bloom)
@@ -212,13 +215,18 @@ Every surface reads the same model. No surface keeps a second copy, so a change 
 │   │   ├── scheduleExporter.ts                     # Reports, schedules, manifest, summary
 │   │   └── index.ts                                # Export facade & architect bundle
 │   ├── components/
-│   │   ├── chillsodealwayd/                        # 2D Studio, Canvas, Metrics HUD, Intake UI (#3, #11)
+│   │   ├── studio/                                 # Product-first studio shell & panels
+│   │   │   ├── StudioWorkspace.tsx                 # Unified 2D/3D/walk workspace, autosave & undo
+│   │   │   ├── DesignBriefPanel.tsx                # Homeowner brief & generation feedback
+│   │   │   ├── RoomInspector.tsx                   # Exact room name, size, and position editing
+│   │   │   └── ProjectPage.tsx                     # Story, research links, and scope boundary
+│   │   ├── chillsodealwayd/                        # 2D Canvas, Metrics HUD, Intake UI (#3, #11)
 │   │   ├── bloom/                                  # 3D Orbit, Walk Mode, Inspector, Advisory, Export UI (#6, #13)
-│   │   ├── ArbiterHacksView.tsx                    # Arbiter Hacks issue split & alignment view
-│   │   ├── DeliverablesView.tsx                    # Track deliverables & source citations
-│   │   ├── OverviewView.tsx                        # GitHub issue sync, audit & gh CLI helpers
-│   │   ├── TrackIssueView.tsx                      # Track checklist & prompt customizer
-│   │   └── WorkDivisionView.tsx                    # Zero-collision FE/BE issue breakdown
+│   │   ├── ArbiterHacksView.tsx                    # Legacy submission view (not in primary navigation)
+│   │   ├── DeliverablesView.tsx                    # Legacy submission view (not in primary navigation)
+│   │   ├── OverviewView.tsx                        # Legacy submission view (not in primary navigation)
+│   │   ├── TrackIssueView.tsx                      # Legacy submission view (not in primary navigation)
+│   │   └── WorkDivisionView.tsx                    # Legacy submission view (not in primary navigation)
 │   ├── data/
 │   │   └── submissionPlan.ts                       # Submission schedule & issue templates
 │   ├── tests/
@@ -226,7 +234,7 @@ Every surface reads the same model. No surface keeps a second copy, so a change 
 │   │   └── bloom.test.ts                           # 8 exporter, store & tool-router safety tests
 │   ├── utils/
 │   │   └── github.ts                               # GitHub REST issue fetcher & duplicate detector
-│   └── App.tsx                                     # Main workspace shell & routing
+│   └── App.tsx                                     # Product shell, navigation, studio/project routing
 ├── index.html
 ├── metadata.json
 └── package.json
