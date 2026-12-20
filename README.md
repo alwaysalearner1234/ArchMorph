@@ -1,53 +1,145 @@
-# ArchMorph
+# ArchMorph — Human + Agent Architecture Studio
 
-**Human + Agent Early Home Design Studio & Canonical Architecture Workspace**  
-Repository: [`alwaysalearner1234/ArchMorph`](https://github.com/alwaysalearner1234/ArchMorph)
+> Browser-based architecture studio where a human and an AI agent design, validate, and walk through a home together on one canonical 2D/3D model.
 
-ArchMorph is a browser-based architectural planning studio built around a **single canonical project model**. Floor Plan (2D) editing, 3D Orbit, first-person Walk Mode, live site envelope metrics (FAR, plot coverage), geometry & staircase validation, deeper habitability/climate diagnostics, structured Starting-Design Generation, and SVG / JSON / CAD-BIM architect handoff exports all read from and write to the same strongly typed `CanonicalProjectModel` contract—rejecting invalid geometry atomically before state can be corrupted.
-
----
-
-## Key Features (Implemented · `Bloom` Track)
-
-- **3D Orbit & Live Cutaway Walkthrough (`Orbit3DView`)**
-  - Multi-floor extruded geometry, orbit rotation, cutaway levels, starter furniture, ceiling lights, and stair transition annotations.
-- **First-Person Walk Mode (`WalkModeView`)**
-  - Eye-level 1.60 m view with adjacent-room navigation, opening visualization, and stair transitions.
-- **Inspector Diagnostic Badges (`InspectorDiagnostics`)**
-  - Actionable badges and remediation hints for deeper daylighting, cross-ventilation, privacy zoning, accessibility clearances, and climate orientation.
-- **Advisory Boundary Notice (`AdvisoryBoundaryNotice`)**
-  - Persistent notice that automated checks do not replace official BIM authoring, structural engineering, energy certification, or permit review.
-- **Structured Architect Handoff (`src/export/`)**
-  - Advisory-stamped **SVG** floor plans, canonical **JSON** exports, **DXF + BIM metadata** handoff, validation reports, schedules, and a one-click architect bundle.
-- **Canonical Store & 57 Typed Tools (`src/state/`, `src/tools/`)**
-  - Single canonical project store with atomic validation guards and a typed WebMCP router covering Inspect (12), Design (12), Measure (10), Validate (13), and Export (10) operations.
-- **Track 2 Research Brief (`docs/track-2-tooling-gaps-and-limitations.md`)**
-  - Historical tooling landscape, market gaps, change-order context, and the four remaining certification boundaries.
-- **Joint Submission Brief (`docs/final-submission-brief.md`)**
-  - Unified Track 1 + Track 2 narrative, source-verification table, and acceptance-criteria checklist for the complete submission package.
-
-## Key Features (Implemented · `chillsodealwayd` Track)
-
-- **2D Floor Plan Studio (`ChillsodealwaydStudioView`, `FloorPlan2DCanvas`)**
-  - Interactive multi-floor SVG 2D canvas with plot setback envelopes, room polygons, compass orientation, door/window/egress openings, and staircase geometry.
-  - Direct room selection, nudging, resizing, floor switching, and live sliver injection + snapping demo.
-- **Live Site & Envelope Metrics HUD (`SiteMetricsHud`)**
-  - Real-time calculation of Plot Area, Gross Covered Area, Total Floor Area, Plot Coverage %, Floor Area Ratio (FAR), model version, and validation pass/warning/error counts.
-- **Starting-Design Generator (`StartingDesignIntake`, `startingDesignGenerator`)**
-  - Structured 6+ parameter intake (**family size**, **plot width & depth**, **lifestyle mode**, **privacy preference**, **climate zone**, **budget tier**, and **floors**) with an ordered Inspect → Design → Measure/Validate step feed.
-  - Atomic validation guard: impossible plots or invalid layouts are rejected cleanly while preserving the last valid `CanonicalProjectModel`.
-- **Geometry Alignment & Habitability Engine (`edgeAlignment`, `habitabilityEngine`)**
-  - **`alignEdges`**: Snaps small wall slivers within `0.25m` tolerance while avoiding unrequested distortions.
-  - **`detectRoomOverlaps` & `validatePlotSetbacks`**: Catches intersecting rooms on the same floor and front/side/rear setback breaches.
-  - **`validateStaircases`**: Enforces riser/tread ergonomics, bottom/top landings, and `>= 2.0m` headroom clearance.
-  - **`evaluateDeeperDiagnostics`**: Evaluates daylighting, cross-ventilation, privacy zoning, accessibility clearances (`>= 1.0m` corridor / `>= 0.85m` door), and climate orientation.
-- **Submission & Two-Track Coordination Workspace**
-  - Pre-configured GitHub issue launcher, duplicate detector, FE/BE zero-collision work division tracker, and 3-day submission schedule.
-  - Completed research package: Track 1 brief (`docs/track-1-problem-and-archmorph-evidence.md`), Track 2 brief (`docs/track-2-tooling-gaps-and-limitations.md`), and joint submission brief (`docs/final-submission-brief.md`).
+**Repository:** [`alwaysalearner1234/ArchMorph`](https://github.com/alwaysalearner1234/ArchMorph)  
+**Live Studio:** [archmorph-studio.musfk.chatgpt.site](https://archmorph-studio.musfk.chatgpt.site/)  
+**Devpost:** [devpost.com/software/archmorph](https://devpost.com/software/archmorph)
 
 ---
 
-## Implementation Status
+## Inspiration
+
+ArchMorph began with a personal goal: wanting to design a family home without formal architectural training. For nearly a year, trying to turn that idea into a floor plan using pen, paper, and 2D tools like Figma revealed a recurring barrier. Without architectural training, it is difficult to evaluate room relationships, circulation, dimensions, property setbacks, or whether a layout will actually feel comfortable in real life.
+
+The core limitation was that flat 2D drawings cannot show what a finished house feels like from the outside or inside. Industry and design guides reflect this same divide across residential planning:
+
+- **Professional BIM and CAD software** (such as Revit, ArchiCAD, and Chief Architect) serves trained experts working on 1,500–15,000+ sq ft custom residences or 10–500+ lot volume builds, as documented by [BluEntCAD](https://www.bluentcad.com/blog/bim-for-residential-construction). These tools carry steep learning curves and setup overhead that are overkill for early homeowner exploration.
+- **Basic consumer 3D and 2D apps** allow simple room placement but lack architectural safeguards, leaving non-professionals vulnerable to geometric errors (such as wall slivers and overlapping rooms) and code violations.
+- **Hidden geometric and code traps** make untrained drafting fragile. For example, [Home Planner's staircase guide](https://homeplannerapp.com/blog/5-modern-staircase-design-ideas-to-renovate-your-home) notes that under US IRC rules, a residential step may rise at most 7¾ in (196 mm) with at least a 10 in (254 mm) tread depth—meaning a straight stair between floors 2,700 mm (8 ft 10 in) apart requires 14 risers and a run of at least 3,302 mm (10 ft 10 in)—while England's Approved Document K caps pitch at 42° with a minimum 2 m (6 ft 6¾ in) headroom.
+
+Discovering the **WebMCP Challenge** sparked the idea for **ArchMorph**: a browser-based architecture studio where a human and an AI agent collaborate on the exact same live building, making early-stage exploration accessible before taking a clear, measurable starting point to a professional architect.
+
+---
+
+## What it does
+
+**ArchMorph is a Human + Agent Architecture Studio for designing residential buildings in the browser.**
+
+A user can configure a land plot, define its orientation and setbacks, and build a home using rooms, walls, doors, windows, stairs, floors, balconies, terraces, boundary walls, gates, and façade features. Every design change is synchronized across three connected views:
+
+1. **Floor Plan (2D):** Precise 2D spatial planning, dimensioning, and layout editing.
+2. **3D Orbit:** Exterior 3D inspection from any angle across storeys, roofs, and façade features.
+3. **Walk Mode:** First-person interior walkthrough to experience room proportions, sightlines, and circulation from the inside.
+
+### Real-Time Measurements and Automated Validation
+
+As the model evolves, ArchMorph calculates architectural metrics live, including room areas, gross covered area, open-site area, plot coverage, and Floor Area Ratio:
+
+```text
+Floor Area Ratio = Total Gross Covered Area / Plot Area
+```
+
+It also runs automated geometric and habitability checks—including automatic edge alignment (wall snapping), room overlap prevention, stairwell landing and floor-connection checks, disconnected-room detection, missing exterior access alerts, invalid opening checks, and basic habitability reviews covering daylight, natural ventilation, and bedroom escape openings.
+
+### WebMCP-Native Human + Agent Co-Design
+
+Through **WebMCP** (**57 typed architectural tools** in the initial [ArchMorph Devpost release](https://devpost.com/software/archmorph), expanded to **63 typed operations** in the [live ArchMorph Studio](https://archmorph-studio.musfk.chatgpt.site/)), an AI agent operates on the exact same canonical model as the human. The agent can inspect the plot and rooms, create or resize elements, compute measurements, validate circulation, control the 3D camera, enter Walk Mode, capture snapshots, and export the project—with every change appearing immediately on the shared canvas.
+
+> **Scope Boundary:** ArchMorph is built for early-stage concept exploration. Its automated checks do not constitute official BIM authoring, structural engineering calculations, energy certification, or building permit reviews, which require licensed professionals and formal standards such as the [U.S. HUD Residential Structural Design Guide](https://www.huduser.gov/publications/pdf/residential.pdf).
+
+---
+
+## How we built it
+
+ArchMorph was built using **Codex** as the primary development partner across product design, architectural workflow research, UI implementation, geometry debugging, WebMCP tool engineering, and testing.
+
+### Technology Stack
+
+The original ArchMorph Studio was built with **Next.js, React, TypeScript, Tailwind CSS, Three.js, SVG, Vite, Node.js, OpenAI, and WebMCP**.
+
+This repository is the team hackathon implementation. Its stack is:
+
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
+- **2D/3D rendering:** SVG floor plans and an SVG-projected 3D orbit/walk renderer
+- **Agent tooling:** WebMCP-style typed tool router with 57 operations
+- **Testing:** Node/TSX native test runner (`tsx --test`)
+- **Optional AI integration:** `@google/genai` in the app shell
+
+> The public product materials reference 57 tools in the initial Devpost release and 63 operations in the live Studio. This repository implements 57 typed operations.
+
+### Canonical Project Model and Tool Architecture
+
+The foundation of ArchMorph is **one canonical project state** containing the plot, floors, rooms, walls, openings, stairs, exterior elements, measurements, and validation results. The 2D floor plan and 3D building are derived views of that single state: moving or resizing a room updates its walls, hosted doors and windows, measurements, validation results, 2D geometry, and 3D mesh together.
+
+Every architectural element carries a **stable ID** so an AI agent can inspect and modify exact objects reliably. The WebMCP tool layer is organized into five operational groups. Both human UI edits and agent actions pass through the same operation system and autosave locally in the browser without requiring an account.
+
+| Tool Category | Role in Human + Agent Workflow | Operations |
+| :--- | :--- | :--- |
+| **Inspect** | Query project state, plot boundaries, floors, rooms, walls, openings, circulation, and exterior elements. | 12 |
+| **Design** | Create, move, resize, and configure rooms, walls, doors, windows, stairs, floors, and façade features. | 12 |
+| **Measure** | Calculate areas, distances, plot coverage, FAR, and access. | 10 |
+| **Validate** | Run geometric, staircase, habitability, accessibility, and climate diagnostics. | 13 |
+| **Export** | Produce SVG, JSON, DXF/BIM metadata, reports, schedules, and bundles. | 10 |
+
+### 3D Orbit and Walk Mode
+
+The 3D surfaces are generated from the canonical model, not from a separate scene graph. `Orbit3DView` extrudes each floor, applies cutaway levels, and renders starter furniture, ceiling lights, and stair transitions. `WalkModeView` provides an eye-level 1.60 m camera, adjacent-room navigation, opening visualization, and stair transitions. Because both read the same rooms and openings as the 2D plan, a model edit appears in every view without sheet drift.
+
+---
+
+## Challenges we ran into
+
+Building a shared human-and-agent architecture environment surfaced four core engineering and design challenges:
+
+1. **Maintaining One Reliable Source of Truth:** Architectural elements are tightly coupled. Moving a single room can affect multiple shared walls, hosted doors and windows, area calculations, circulation paths, and multi-floor stair connections across storey heights. Keeping 2D, 3D, metrics, and validation synchronized on every edit was the hardest challenge.
+2. **Designing Agent-Safe WebMCP Tools:** Tools had to enforce typed inputs, real measurement units, stable element IDs, structured inspection outputs, and explicit error handling so invalid geometry would be rejected cleanly without leaving project state broken.
+3. **Keeping Agent Actions Transparent:** Because ArchMorph is built for collaboration rather than silent automation, every agent action had to render visibly on the human's canvas, refresh live metrics, and remain traceable in project history.
+4. **Balancing Capability with Simplicity:** Architecture software easily overwhelms non-professionals, requiring careful trade-offs over which controls stay visible on the main canvas, which belong in the inspector, and which repetitive tasks the agent should handle.
+
+---
+
+## Accomplishments that we're proud of
+
+- **Complete Working Studio:** ArchMorph grew beyond a visual prototype into a functional browser environment where users can draft a measured floor plan, generate the corresponding 3D building, walk through it, inspect layout problems, and continue editing the same model.
+- **57 Typed WebMCP Tools:** Shipping a comprehensive suite of typed architectural tools allowed an AI agent to participate across the full early-design workflow rather than performing a single isolated demo action. Public product materials document the same system expanding from 57 to 63 operations.
+- **Challenge Recognition and Showcase:** ArchMorph won The WebMCP Challenge and was featured in the Boardify interactive showcase, demonstrating a 13.5 m x 9.6 m, 184 m² 2-story villa with live egress validation and 3D walkthroughs.
+- **Real Personal Utility:** ArchMorph can now be used directly to explore concepts for a real family home—the exact need that originally inspired the project.
+- **Submission-Ready Research Package:** The repository includes Track 1 problem/evidence research, Track 2 tooling and certification-boundary research, and a joint final submission brief with source verification.
+
+---
+
+## What we learned
+
+- **WebMCP Turns Websites into Shared Workspaces:** Standard web interfaces are built for humans alone; WebMCP enables humans and AI agents to co-create on the same live state.
+- **Tool Precision Matters More Than Tool Count:** Reliable agent collaboration depends on inspecting before acting, identifying elements by stable IDs, working in real units, receiving structured feedback, and making changes the human can immediately see and verify.
+- **Hidden Coupling in "Simple" Floor Plans:** Even a basic residential layout tightly links geometry, circulation, openings, stairs, setbacks, and human spatial experience.
+- **Human + Agent Complementarity:** AI accelerates drafting, checking, and measurement, while the human contributes purpose, taste, judgment, and final decisions.
+
+---
+
+## What's next for ArchMorph
+
+Several items from the original roadmap are now delivered in this repository:
+
+- **Starting-Design Generator:** The 6-parameter intake and constraint-checked generator are implemented.
+- **Deeper Habitability, Accessibility, and Climate Analysis:** Five diagnostic categories are implemented with inspector badges and an advisory boundary.
+- **Richer Interiors and Multi-Floor Navigation:** Starter furniture, lighting, multi-floor 3D orbit, and Walk Mode stair transitions are implemented.
+- **Professional CAD and BIM Handoff:** SVG, canonical JSON, DXF, and BIM metadata exports are implemented.
+
+The next round of work is:
+
+1. **Conversational Starting Design:** Let users describe their family, plot, lifestyle, privacy needs, climate, and budget in natural language, then have the agent assemble a rule-checked starting plan through the typed tools.
+2. **Real-Time Family Collaboration:** Add multi-user sessions, comments, presence, and shared review links.
+3. **Professional CAD/BIM Round-Trip:** Move beyond one-way handoff to IFC/Revit coordination workflows, while keeping the advisory boundary explicit.
+4. **Deeper Energy and Climate Modeling:** Add early energy awareness and calibrated envelope studies, with a clear handoff to certified energy consultants.
+5. **Persistent Projects and Accounts:** Add cloud saves, version history, and shareable review links while preserving local-first autosave.
+
+---
+
+## Repository Guide
+
+### Implementation Status
 
 All tracked issues are closed. The repository has **0 open issues**.
 
@@ -68,7 +160,14 @@ All tracked issues are closed. The repository has **0 open issues**.
 | #13 | Track 2 | Multi-floor 3D/walk, starter interiors, badges, and boundary UI | Closed |
 | #14 | Track 2 | Shared canonical contract, WebMCP wiring, and handoff exports | Closed |
 
-## Canonical Data Flow
+### Zero-Collision Team Split
+
+| Track / Owner | Scope & Responsibilities | Repository Modules |
+| :--- | :--- | :--- |
+| **Track 1 · `chillsodealwayd`** | 2D Floor Plan Canvas, Live Metrics HUD, Starting-Design Intake & Generator, Geometry Alignment, Staircase & Habitability Validation, Deeper Diagnostic Evaluators, Unit Tests, Track 1 Research Doc | `src/contracts/`, `src/geometry/`, `src/validation/`, `src/generator/`, `src/components/chillsodealwayd/`, `src/tests/`, `docs/track-1-problem-and-archmorph-evidence.md` |
+| **Track 2 · `Bloom`** | 3D Orbit & Walk Mode, Starter Interiors, Inspector Diagnostic Badges & Advisory Boundary UI, Structured Exports (`SVG` / `JSON` / CAD-BIM handoff), Canonical Store, 57 typed tools, Track 2 Tooling Gaps Doc | `src/components/bloom/`, `src/state/`, `src/tools/`, `src/export/`, `docs/track-2-tooling-gaps-and-limitations.md` |
+
+### Canonical Data Flow
 
 ```text
 Starting-Design Generator
@@ -88,26 +187,7 @@ canonicalProjectStore.commit()  ── rejects invalid geometry atomically
 
 Every surface reads the same model. No surface keeps a second copy, so a change accepted by the store appears everywhere without sheet drift.
 
----
-
-## Zero-Collision Team Split
-
-| Track / Owner | Scope & Responsibilities | Repository Modules |
-| :--- | :--- | :--- |
-| **Track 1 · `chillsodealwayd`** | 2D Floor Plan Canvas, Live Metrics HUD, Starting-Design Intake & Generator, Geometry Alignment, Staircase & Habitability Validation, Deeper Diagnostic Evaluators, Unit Tests, Track 1 Research Doc | `src/contracts/`, `src/geometry/`, `src/validation/`, `src/generator/`, `src/components/chillsodealwayd/`, `src/tests/`, `docs/track-1-problem-and-archmorph-evidence.md` |
-| **Track 2 · `Bloom`** | 3D Orbit & Walk Mode, Starter Interiors, Inspector Diagnostic Badges & Advisory Boundary UI, Structured Exports (`SVG` / `JSON` / CAD-BIM handoff), Canonical Store, 57 typed tools, Track 2 Tooling Gaps Doc | `src/components/bloom/`, `src/state/`, `src/tools/`, `src/export/`, `docs/track-2-tooling-gaps-and-limitations.md` |
-
----
-
-## Tech Stack
-
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
-- **Canonical State & Validation:** Pure TypeScript domain modules (`src/contracts`, `src/geometry`, `src/validation`, `src/generator`, `src/state`, `src/tools`, `src/export`)
-- **Testing:** Node/TSX native test runner (`tsx --test`)
-
----
-
-## Project Structure
+### Project Structure
 
 ```text
 ├── docs/
@@ -157,15 +237,9 @@ Every surface reads the same model. No surface keeps a second copy, so a change 
 └── package.json
 ```
 
----
+### Getting Started
 
-## Getting Started
-
-### Prerequisites
-- Node.js `>= 20`
-- npm
-
-### Install & Run Locally
+**Prerequisites:** Node.js `>= 20` and npm.
 
 ```bash
 npm install
@@ -183,9 +257,7 @@ The development server starts on port `3000`.
 | `npm run lint` | Run TypeScript typechecking (`tsc --noEmit`) |
 | `npm run build` | Build production bundle into `dist/` |
 
----
-
-## Export Artifacts
+### Export Artifacts
 
 | Artifact | Contents |
 | :--- | :--- |
@@ -197,9 +269,7 @@ The development server starts on port `3000`.
 | **Schedules** | Room schedule and opening schedule derived from the canonical model. |
 | **Manifest** | Bundle index with model version, generated timestamp, and artifact list. |
 
----
-
-## Verification
+### Verification
 
 Last verified: **2026-12-20**
 
@@ -215,6 +285,19 @@ Run the full gate before pushing:
 ```bash
 npm test && npm run lint && npm run build
 ```
+
+---
+
+## Resources and Links
+
+- **ArchMorph Live Studio:** https://archmorph-studio.musfk.chatgpt.site/
+- **ArchMorph on Devpost:** https://devpost.com/software/archmorph
+- **Original GitHub Repository:** https://github.com/Yousafkhanzadaa/ArchMorph
+- **Team Hackathon Repository:** https://github.com/alwaysalearner1234/ArchMorph
+- **Boardify Interactive Showcase:** https://www.boardify.live/showcase
+- **BIM for Residential Construction (BluEntCAD):** https://www.bluentcad.com/blog/bim-for-residential-construction
+- **Residential Structural Design Guide (U.S. HUD):** https://www.huduser.gov/publications/pdf/residential.pdf
+- **Staircase Space and Code Guide (Home Planner):** https://homeplannerapp.com/blog/5-modern-staircase-design-ideas-to-renovate-your-home
 
 ---
 
